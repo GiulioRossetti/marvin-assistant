@@ -30,6 +30,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     val messages get() = repo.messages
     val isStreaming = mutableStateOf(false)
     val notConfigured = mutableStateOf(false)
+    val showRobotAnimation = mutableStateOf(true)
+
+    init {
+        viewModelScope.launch {
+            settingsStore.settings.collect { s ->
+                showRobotAnimation.value = s.showRobotAnimation
+            }
+        }
+    }
 
     private var currentSource: EventSource? = null
 
@@ -93,7 +102,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     currentSource = null
                     viewModelScope.launch { repo.persist() }
                 }
-            })
+            }, systemPrompt = s.systemPrompt)
         }
     }
 

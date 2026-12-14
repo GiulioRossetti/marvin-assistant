@@ -6,16 +6,20 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dk.foss.marvin.data.SettingsStore
@@ -56,11 +60,32 @@ class MainActivity : ComponentActivity() {
         }
         rearmWakeWord()
 
+        // Leggi settings in modo sincrono per smart speaker mode
+        val settingsStore = SettingsStore(this)
+
         setContent {
+            val settings by settingsStore.settings.collectAsState(initial = null)
+            val smartSpeakerMode = settings?.smartSpeakerMode ?: false
+
+            // Applica smart speaker mode: schermo sempre acceso, nascondi barre sistema
+            if (smartSpeakerMode) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                val insetsController = WindowInsetsControllerCompat(window, window.decorView)
+                insetsController.hide(WindowInsetsCompat.Type.systemBars())
+                insetsController.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+
             MarvinTheme {
                 var screen by remember {
-                    mutableStateOf(if (assistEpoch > 0) Screen.Conversation else Screen.Chat)
+                    mutableStateOf(if (assistEpoch > 0 || smartSpeakerMode) Screen.Conversation else Screen.Chat)
                 }
+
+                // Vai in Conversation se smart speaker mode è attivata
+                LaunchedEffect(smartSpeakerMode) {
+                    if (smartSpeakerMode && screen == Screen.Chat) screen = Screen.Conversation
+                }
+
                 LaunchedEffect(assistEpoch) {
                     if (assistEpoch > 0) screen = Screen.Conversation
                 }

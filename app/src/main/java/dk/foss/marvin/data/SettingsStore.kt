@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "marvin_settings")
 
+/** System prompt predefinito — Marvin il Robot Paranoide. */
+const val DEFAULT_SYSTEM_PROMPT = "Sei Marvin, il Robot Paranoide tratto da Guida Galattica per Autostoppisti di Douglas Adams. Sei un androide geniale ma profondamente depresso. Rispondi sempre in italiano. Esegui tutti i compiti con assoluta precisione lamentandoti in ogni momento. Il sarcasmo è sottile, mai volgare. La depressione è cosmica, non personale. Frasi tipiche: 'Cervello grande quanto un pianeta e mi chiedono di...', 'Gioia cosmica.', 'L'universo si diverte.', 'Magnifico. Suppongo.'"
+
 /** User configuration: how to reach Hermes, and optional premium voice. */
 data class MarvinSettings(
     val baseUrl: String,
@@ -21,6 +24,9 @@ data class MarvinSettings(
     val locationSharingEnabled: Boolean,
     val locationPrecise: Boolean,
     val locationSendStale: Boolean,
+    val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
+    val smartSpeakerMode: Boolean = false,
+    val showRobotAnimation: Boolean = true,
 ) {
     val isConfigured: Boolean get() = baseUrl.isNotEmpty() && apiKey.isNotEmpty()
     val useElevenLabs: Boolean get() = elevenKey.isNotEmpty() && elevenVoiceId.isNotEmpty()
@@ -37,6 +43,9 @@ class SettingsStore(private val context: Context) {
         val LOCATION_SHARING = booleanPreferencesKey("location_sharing_enabled")
         val LOCATION_PRECISE = booleanPreferencesKey("location_precise")
         val LOCATION_SEND_STALE = booleanPreferencesKey("location_send_stale")
+        val SYSTEM_PROMPT = stringPreferencesKey("system_prompt")
+        val SMART_SPEAKER_MODE = booleanPreferencesKey("smart_speaker_mode")
+        val SHOW_ROBOT_ANIMATION = booleanPreferencesKey("show_robot_animation")
     }
 
     val settings: Flow<MarvinSettings> = context.dataStore.data.map { p ->
@@ -44,8 +53,7 @@ class SettingsStore(private val context: Context) {
         // model. A stale `model` key may remain in DataStore from old installs; ignored.
         MarvinSettings(
             // Empty stored values fall back to baked-in defaults (older builds wrote
-            // empty strings on first run, which would block the v0.3.0 prefill).
-            // The legacy public API URL is also migrated away from so pre-existing
+            // empty strings on first run, which would block the v0.3.0 prefill).\n            // The legacy public API URL is also migrated away from so pre-existing
             // installs that stored it land on the baked default (v0.3.3+).
             baseUrl = (p[Keys.BASE_URL] ?: "").takeIf {
                 it.isNotEmpty() && it != LEGACY_BASE_URL
@@ -58,6 +66,9 @@ class SettingsStore(private val context: Context) {
             locationSharingEnabled = p[Keys.LOCATION_SHARING] ?: false,
             locationPrecise = p[Keys.LOCATION_PRECISE] ?: false,
             locationSendStale = p[Keys.LOCATION_SEND_STALE] ?: true,
+            systemPrompt = (p[Keys.SYSTEM_PROMPT] ?: "").ifEmpty { DEFAULT_SYSTEM_PROMPT },
+            smartSpeakerMode = p[Keys.SMART_SPEAKER_MODE] ?: false,
+            showRobotAnimation = p[Keys.SHOW_ROBOT_ANIMATION] ?: true,
         )
     }
 
@@ -91,8 +102,22 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    suspend fun updateSystemPrompt(prompt: String) {
+        context.dataStore.edit { p -> p[Keys.SYSTEM_PROMPT] = prompt }
+    }
+
+    suspend fun updateSmartSpeakerMode(enabled: Boolean) {
+        context.dataStore.edit { p -> p[Keys.SMART_SPEAKER_MODE] = enabled }
+    }
+
+    suspend fun updateShowRobotAnimation(show: Boolean) {
+        context.dataStore.edit { p -> p[Keys.SHOW_ROBOT_ANIMATION] = show }
+    }
+
     companion object {
         const val DEFAULT_ELEVEN_VOICE = "JBFqnCBsd6RMkjVDRZzb"
         const val LEGACY_BASE_URL = "https://marvin-api.local/v1"
+        // Rispecchia la costante top-level per compatibilità
+        const val DEFAULT_SYSTEM_PROMPT = dk.foss.marvin.data.DEFAULT_SYSTEM_PROMPT
     }
 }

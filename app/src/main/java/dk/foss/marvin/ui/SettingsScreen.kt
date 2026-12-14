@@ -97,6 +97,8 @@ fun SettingsScreen(onBack: () -> Unit) {
     var loaded by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var testing by remember { mutableStateOf(false) }
+    var smartSpeakerMode by remember { mutableStateOf(false) }
+    var showRobotAnimation by remember { mutableStateOf(true) }
 
     var voices by remember { mutableStateOf<List<ElevenVoice>>(emptyList()) }
     var voicesLoading by remember { mutableStateOf(false) }
@@ -245,6 +247,8 @@ fun SettingsScreen(onBack: () -> Unit) {
         locationSharing = s.locationSharingEnabled
         locationPrecise = s.locationPrecise
         locationSendStale = s.locationSendStale
+        smartSpeakerMode = s.smartSpeakerMode
+        showRobotAnimation = s.showRobotAnimation
         loaded = true
     }
 
@@ -577,6 +581,28 @@ fun SettingsScreen(onBack: () -> Unit) {
                     onCheckedChange = {
                         locationSendStale = it
                         scope.launch { store.updateLocationSendStale(it) }
+                    },
+                )
+
+                SettingsDivider()
+                SectionHeader("Personalità Marvin")
+
+                SettingsToggle(
+                    title = "Modalità Smart Speaker",
+                    subtitle = "Schermo sempre acceso, UI minimale, ideale per uso fisso",
+                    checked = smartSpeakerMode,
+                    onCheckedChange = {
+                        smartSpeakerMode = it
+                        scope.launch { store.updateSmartSpeakerMode(it) }
+                    },
+                )
+                SettingsToggle(
+                    title = "Animazione robot",
+                    subtitle = "Mostra il robot triste di Marvin quando è inattivo",
+                    checked = showRobotAnimation,
+                    onCheckedChange = {
+                        showRobotAnimation = it
+                        scope.launch { store.updateShowRobotAnimation(it) }
                     },
                 )
 

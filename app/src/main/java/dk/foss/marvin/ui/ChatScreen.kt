@@ -1,5 +1,14 @@
 package dk.foss.marvin.ui
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.InfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -7,8 +16,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,7 +57,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -65,6 +82,7 @@ fun ChatScreen(
     var input by remember { mutableStateOf("") }
     val messages = vm.messages
     val streaming by vm.isStreaming
+    val showRobotAnimation by vm.showRobotAnimation
 
     LaunchedEffect(messages.size, messages.lastOrNull()?.text) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
@@ -127,13 +145,19 @@ fun ChatScreen(
                             .fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            "Ask Marvin anything",
-                            fontFamily = SpaceGrotesk,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 18.sp,
-                            color = MarvinColors.Muted,
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            if (showRobotAnimation) {
+                                SadRobotAnimation()
+                                Spacer(Modifier.height(16.dp))
+                            }
+                            Text(
+                                "Ask Marvin anything",
+                                fontFamily = SpaceGrotesk,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 18.sp,
+                                color = MarvinColors.Muted,
+                            )
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -305,5 +329,95 @@ private fun InputBar(
                 )
             }
         }
+    }
+}
+
+/** Robot triste di Marvin — animazione Compose pura, nessuna dipendenza esterna. */
+@Composable
+fun SadRobotAnimation() {
+    val infiniteTransition = rememberInfiniteTransition(label = "robot")
+
+    // Effetto respiro/pulsazione lenta
+    val scale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "breathe",
+    )
+
+    // Occhi che sbattono (0 = aperto, 1 = chiuso)
+    val blinkProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = keyframes {
+                durationMillis = 4000
+                0f at 0
+                0f at 3700
+                1f at 3800
+                0f at 3900
+                0f at 4000
+            },
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "blink",
+    )
+
+    val robotColor = Color(0xFF888888)
+    val eyeColor = Color(0xFF333333)
+    val mouthColor = Color(0xFF555555)
+
+    Canvas(
+        modifier = Modifier.size(80.dp),
+    ) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val radius = (size.width / 2f) * scale
+
+        // Testa: cerchio grigio
+        drawCircle(
+            color = robotColor,
+            radius = radius,
+            center = Offset(cx, cy),
+        )
+
+        // Occhio sinistro
+        val eyeOffsetX = radius * 0.3f
+        val eyeOffsetY = radius * 0.15f
+        val eyeRadius = radius * 0.12f
+        val eyeHeightLeft = eyeRadius * (1f - blinkProgress)
+        val eyeHeightRight = eyeRadius * (1f - blinkProgress)
+
+        // Occhio sinistro
+        drawOval(
+            color = eyeColor,
+            topLeft = Offset(cx - eyeOffsetX - eyeRadius, cy - eyeOffsetY - eyeHeightLeft),
+            size = Size(eyeRadius * 2f, eyeHeightLeft * 2f),
+        )
+        // Occhio destro
+        drawOval(
+            color = eyeColor,
+            topLeft = Offset(cx + eyeOffsetX - eyeRadius, cy - eyeOffsetY - eyeHeightRight),
+            size = Size(eyeRadius * 2f, eyeHeightRight * 2f),
+        )
+
+        // Bocca triste: arco verso il basso
+        val mouthPath = Path().apply {
+            val mouthWidth = radius * 0.5f
+            val mouthY = cy + radius * 0.35f
+            moveTo(cx - mouthWidth, mouthY)
+            quadraticBezierTo(
+                cx, mouthY + radius * 0.2f,
+                cx + mouthWidth, mouthY,
+            )
+        }
+        drawPath(
+            path = mouthPath,
+            color = mouthColor,
+            style = Stroke(width = radius * 0.08f, cap = StrokeCap.Round),
+        )
     }
 }

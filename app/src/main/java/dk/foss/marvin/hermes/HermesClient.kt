@@ -42,10 +42,17 @@ class HermesClient(
         messages: List<ChatMessage>,
         sessionId: String?,
         cb: StreamCallbacks,
+        systemPrompt: String = "",
     ): EventSource {
+        // Prepend system message if a system prompt is configured
+        val effectiveMessages = if (systemPrompt.isNotBlank()) {
+            listOf(ChatMessage("system", systemPrompt)) + messages
+        } else {
+            messages
+        }
         val body = json.encodeToString(
             ChatRequest.serializer(),
-            ChatRequest(messages = messages, stream = true),
+            ChatRequest(messages = effectiveMessages, stream = true),
         )
         val builder = Request.Builder()
             .url("$urlBase/v1/chat/completions")

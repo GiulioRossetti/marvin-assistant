@@ -30,20 +30,33 @@ class AndroidTts(context: Context, private val languageTag: String?) : TtsEngine
     private var initFailed = false
     private var pending: Triple<String, () -> Unit, (String) -> Unit>? = null
 
-    private val tts = TextToSpeech(context.applicationContext) { status ->
-        ready = status == TextToSpeech.SUCCESS
-        initFailed = !ready
-        if (ready && !languageTag.isNullOrEmpty()) {
-            runCatching { engine?.language = Locale.forLanguageTag(languageTag) }
-        }
-        val p = pending; pending = null
-        if (p != null) {
-            if (ready) speak(p.first, p.second, p.third)
-            else p.third("TTS unavailable") // don't re-queue forever -> would stall the pump
+    private lateinit var tts: TextToSpeech
+
+    init {
+        tts = TextToSpeech(context.applicationContext) { status ->
+            ready = status == TextToSpeech.SUCCESS
+            initFailed = !ready
+            if (ready) {
+                if (!languageTag.isNullOrEmpty()) {
+                    runCatching { tts.language = Locale.forLanguageTag(languageTag) }
+                } else {
+                    // Default: prova italiano, fallback inglese
+                    val italianResult = tts.setLanguage(Locale.ITALIAN)
+                    if (italianResult == TextToSpeech.LANG_MISSING_DATA ||
+                        italianResult == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        tts.setLanguage(Locale.ENGLISH)
+                    }
+                }
+            }
+            val p = pending; pending = null
+            if (p != null) {
+                if (ready) speak(p.first, p.second, p.third)
+                else p.third("TTS unavailable") // don't re-queue forever -> would stall the pump
+            }
         }
     }
 
-    private val engine: TextToSpeech? get() = tts
+    private val engine: TextToSpeech? get() = if (this::tts.isInitialized) tts else null
 
     override fun speak(text: String, onDone: () -> Unit, onError: (String) -> Unit) {
         if (initFailed) { onError("TTS unavailable"); return }

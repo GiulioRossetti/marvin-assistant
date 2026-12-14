@@ -268,7 +268,7 @@ class ConversationViewModel(app: Application) : AndroidViewModel(app) {
                 error.value = message
                 goIdle()
             }
-        })
+        }, systemPrompt = s.systemPrompt)
     }
 
     /** A token arrived: show it, and speak as soon as a full sentence is available. */
