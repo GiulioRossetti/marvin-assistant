@@ -16,11 +16,11 @@ def defElevenKey = jvEscape(keysProps.getProperty("JARVIS_ELEVEN_KEY", ""))
 def defElevenVoice = jvEscape(keysProps.getProperty("JARVIS_ELEVEN_VOICE", ""))
 
 android {
-    namespace 'dk.foss.jarvis'
+    namespace 'dk.foss.marvin'
     compileSdk 34
 
     defaultConfig {
-        applicationId "dk.foss.jarvis"
+        applicationId "dk.foss.marvin"
         minSdk 29
         targetSdk 34
         versionCode 2

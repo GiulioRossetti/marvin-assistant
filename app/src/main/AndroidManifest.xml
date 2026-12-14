@@ -43,7 +43,7 @@
 
         <!-- Digital assistant integration -->
         <service
-            android:name=".assist.JarvisInteractionService"
+            android:name=".assist.MarvinInteractionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION">
             <meta-data
@@ -55,7 +55,7 @@
         </service>
 
         <service
-            android:name=".assist.JarvisInteractionSessionService"
+            android:name=".assist.MarvinInteractionSessionService"
             android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
 
@@ -77,7 +77,7 @@
         </receiver>
 
         <service
-            android:name=".assist.JarvisRecognitionService"
+            android:name=".assist.MarvinRecognitionService"
             android:exported="true"
             android:permission="android.permission.BIND_RECOGNITION_SERVICE">
             <intent-filter>
