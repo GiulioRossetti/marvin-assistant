@@ -237,13 +237,14 @@ class WakeWordService : Service() {
         // --- detection sensitivity (driven from the raw scores flow) ---
         // Model threshold kept high so the library's built-in detection/logging stays
         // dormant; we decide from `scores` below.
-        private const val MODEL_THRESHOLD = 0.95f
-        // Fire on a single strong frame (kept conservative — marvin_v2 is a
-        // lower-false-positive model, so the gate stays tighter to avoid spurious wakes).
-        private const val STRONG_THRESHOLD = 0.4f
-        // ...and require the sustained average to clear a firmer bar than before.
-        private const val SUSTAINED_THRESHOLD = 0.3f
-        private const val SMOOTHING_FRAMES = 5 // ~0.4 s at 80 ms/frame (was 3)
+        // hey_marvin_v0.1.onnx has low recall (~5.6%) — keep MODEL_THRESHOLD low so the
+        // library doesn't suppress raw scores before we see them. We gate on STRONG/SUSTAINED.
+        private const val MODEL_THRESHOLD = 0.1f
+        // hey_marvin scores are low by design — fire on a moderate single frame.
+        private const val STRONG_THRESHOLD = 0.08f
+        // Sustained average over the window just needs to clear a minimal floor.
+        private const val SUSTAINED_THRESHOLD = 0.05f
+        private const val SMOOTHING_FRAMES = 3 // shorter window = more responsive
         private const val REFRACTORY_MS = 2500L // ignore re-triggers right after a fire
         private const val BURST_FLOOR = 0.1f // score above which a "voice burst" is in progress
         private const val COOLDOWN_MS = 1500L // engine `detections` cooldown (unused now, harmless)
